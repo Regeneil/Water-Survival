@@ -1,0 +1,6 @@
+{
+  "name": "Water Survival",
+  "description": "Phase 1 playable foundation of Water Survival — an HTML5 Canvas 2D river platformer with jumping physics, stationary and moving floating wooden logs, water splash effects, and touch controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Water Survival</title>
+    <meta
+      name="description"
+      content="Water Survival — a 2D HTML5 Canvas survival platformer with multi-level progression, floating and sinking logs, river currents, monster AI, collectible coins, and unlockable cosmetics."
+    />
+    <meta property="og:title" content="Water Survival" />
+    <meta
+      property="og:description"
+      content="Cross five escalating river stages and Endless Survival while outsmarting The Hunter and The Stalker."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <div class="stage-frame" id="stageFrame">
+        <canvas id="gameCanvas" width="1280" height="720" aria-label="Water Survival Game Canvas"></canvas>
+
+        <!-- Gameplay HUD -->
+        <header class="hud" id="hud" hidden>
+          <div class="hud-group hud-left">
+            <div class="hud-metric">
+              <span class="hud-label" id="hudLevelTitle">The Beginning</span>
+              <span class="hud-value tabular" id="hudStage">Level 1</span>
+            </div>
+            <div class="hud-divider" aria-hidden="true"></div>
+            <div class="hud-metric hud-progress-wrap">
+              <div class="hud-progress-head">
+                <span class="hud-label">Stamina</span>
+                <span class="hud-value tabular" id="hudStaminaText">100%</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="staminaBar">
+                <div class="progress-fill stamina-fill" id="staminaFill"></div>
+              </div>
+            </div>
+            <div class="hud-divider" aria-hidden="true"></div>
+            <div class="hud-metric hud-progress-wrap hud-distance-wrap">
+              <div class="hud-progress-head">
+                <span class="hud-label">Distance</span>
+                <span class="hud-value tabular" id="hudDistance">0 / 120 m</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+            <div class="hud-divider" aria-hidden="true"></div>
+            <div class="hud-metric">
+              <span class="hud-label">Coins</span>
+              <span class="hud-value tabular hud-coins" id="hudCoins">0</span>
+            </div>
+            <div class="hud-divider" aria-hidden="true"></div>
+            <div class="hud-metric">
+              <span class="hud-label">Checkpoint</span>
+              <span class="hud-value" id="hudCheckpoint">None</span>
+            </div>
+          </div>
+
+          <div class="hud-group hud-right">
+            <div class="hud-metric">
+              <span class="hud-label" id="hudTimeLabel">Time</span>
+              <span class="hud-value tabular" id="hudTime">00:00.0</span>
+            </div>
+            <div class="hud-divider" aria-hidden="true"></div>
+            <div class="hud-metric">
+              <span class="hud-label">Best</span>
+              <span class="hud-value tabular" id="hudBest">0 m</span>
+            </div>
+            <div class="hud-actions">
+              <button type="button" class="hud-btn" id="btnTouchToggle" aria-pressed="false" title="Toggle On-Screen Touch Controls">
+                Touch
+              </button>
+              <button type="button" class="hud-btn" id="btnMute" aria-pressed="false" title="Toggle Sound">
+                Sound On
+              </button>
+              <button type="button" class="hud-btn" id="btnPause" title="Pause Game (P)">
+                Pause
+              </button>
+              <button type="button" class="hud-btn hud-btn-secondary" id="btnQuickRestart" title="Restart Level (R)">
+                Restart
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Stage Clear Toast Banner -->
+        <div class="stage-banner" id="stageBanner" hidden aria-live="polite">
+          <span class="stage-banner-title" id="stageBannerTitle">River Crossed</span>
+          <span class="stage-banner-sub" id="stageBannerSub">Safe dock reached</span>
+        </div>
+
+        <!-- Danger Warning Banner -->
+        <div class="danger-banner" id="dangerBanner" hidden aria-live="assertive">
+          <span class="danger-banner-title" id="dangerBannerTitle">Danger: Monsters Alerted</span>
+          <span class="danger-banner-sub" id="dangerBannerSub">Climb onto a floating log to escape</span>
+        </div>
+
+        <!-- Checkpoint Notification Toast -->
+        <div class="checkpoint-banner" id="checkpointBanner" hidden aria-live="polite">
+          <span class="checkpoint-banner-title">Checkpoint Activated</span>
+          <span class="checkpoint-banner-sub" id="checkpointBannerSub">Progress saved at Mid-River Pier</span>
+        </div>
+
+        <!-- Start Screen Overlay -->
+        <section class="overlay" id="startScreen" role="dialog" aria-labelledby="startTitle">
+          <div class="modal-card modal-card-wide">
+            <p class="modal-kicker" id="startProgressLine">Unlocked: Level 1 · Coins: 0 · Highest Clear: None</p>
+            <h1 class="modal-title" id="startTitle">Water Survival</h1>
+            <p class="modal-desc">
+              Master five handcrafted river crossings and push into Endless Survival. Manage your stamina across moving logs, sinking timber, fragile planks, and strong currents while evading The Hunter and The Stalker.
+            </p>
+
+            <div class="controls-grid">
+              <div class="control-item">
+                <span class="control-keys">A / D or ← / →</span>
+                <span class="control-action">Move left and right</span>
+              </div>
+              <div class="control-item">
+                <span class="control-keys">Space / W / ↑</span>
+                <span class="control-action">Jump (hold for higher arc)</span>
+              </div>
+              <div class="control-item">
+                <span class="control-keys">R / P</span>
+                <span class="control-action">Restart level or pause</span>
+              </div>
+              <div class="control-item">
+                <span class="control-keys">Touch Controls</span>
+                <span class="control-action">On-screen buttons on mobile</span>
+              </div>
+            </div>
+
+            <div class="modal-actions modal-actions-wrap">
+              <button type="button" class="btn-primary" id="btnStart">Play Level 1</button>
+              <button type="button" class="btn-secondary" id="btnOpenLevels">Select Level</button>
+              <button type="button" class="btn-secondary" id="btnOpenShop">Outfits &amp; Effects</button>
+              <button type="button" class="btn-secondary" id="btnOpenSettings">Settings</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Selection Overlay -->
+        <section class="overlay" id="levelSelectScreen" role="dialog" aria-labelledby="levelSelectTitle" hidden>
+          <div class="modal-card modal-card-xl">
+            <div class="modal-header-row">
+              <div>
+                <p class="modal-kicker" id="levelSelectMeta">Highest Cleared: None · Banked Coins: 0</p>
+                <h2 class="modal-title modal-title-sm" id="levelSelectTitle">Select River Crossing</h2>
+              </div>
+              <div class="modal-header-actions">
+                <button type="button" class="btn-secondary btn-compact" id="btnLevelSelectShop">Outfits &amp; Effects</button>
+                <button type="button" class="btn-secondary btn-compact" id="btnLevelSelectBack">Back</button>
+              </div>
+            </div>
+
+            <div class="level-grid" id="levelGrid"></div>
+          </div>
+        </section>
+
+        <!-- Cosmetics & Rewards Shop Overlay -->
+        <section class="overlay" id="shopScreen" role="dialog" aria-labelledby="shopTitle" hidden>
+          <div class="modal-card modal-card-xl">
+            <div class="modal-header-row">
+              <div>
+                <p class="modal-kicker">Rewards Locker</p>
+                <h2 class="modal-title modal-title-sm" id="shopTitle">Skins, Outfits &amp; Effects</h2>
+              </div>
+              <div class="modal-header-actions">
+                <div class="wallet-readout">
+                  <span class="wallet-label">Available Coins</span>
+                  <span class="wallet-value tabular" id="shopCoins">0</span>
+                </div>
+                <button type="button" class="btn-secondary btn-compact" id="btnShopBack">Back</button>
+              </div>
+            </div>
+
+            <div class="segmented-tabs" role="tablist" aria-label="Cosmetic Categories">
+              <button type="button" class="seg-tab is-active" role="tab" aria-selected="true" data-shop-tab="skin">
+                Character Skins
+              </button>
+              <button type="button" class="seg-tab" role="tab" aria-selected="false" data-shop-tab="outfit">
+                Outfits
+              </button>
+              <button type="button" class="seg-tab" role="tab" aria-selected="false" data-shop-tab="effect">
+                Cosmetic Effects
+              </button>
+            </div>
+
+            <div class="shop-grid" id="shopGrid"></div>
+          </div>
+        </section>
+
+        <!-- Settings Overlay -->
+        <section class="overlay" id="settingsScreen" role="dialog" aria-labelledby="settingsTitle" hidden>
+          <div class="modal-card modal-card-compact-left">
+            <h2 class="modal-title modal-title-sm" id="settingsTitle">Settings</h2>
+            <p class="modal-desc modal-desc-tight">Audio, controls, and progress are saved locally in your browser.</p>
+
+            <div class="settings-list">
+              <div class="setting-row">
+                <div>
+                  <span class="setting-name">Mute All Audio</span>
+                  <span class="setting-help">Silence background music and sound effects</span>
+                </div>
+                <button type="button" class="btn-secondary btn-compact" id="btnSettingSound" aria-pressed="true">Unmuted</button>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <span class="setting-name">Music Volume</span>
+                  <span class="setting-help tabular" id="musicVolLabel">70%</span>
+                </div>
+                <input type="range" class="vol-slider" id="sliderMusicVol" min="0" max="100" step="5" value="70" aria-label="Music Volume" />
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <span class="setting-name">SFX Volume</span>
+                  <span class="setting-help tabular" id="sfxVolLabel">85%</span>
+                </div>
+                <input type="range" class="vol-slider" id="sliderSfxVol" min="0" max="100" step="5" value="85" aria-label="Sound Effects Volume" />
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <span class="setting-name">Touch Controls</span>
+                  <span class="setting-help">Display on-screen directional and jump buttons</span>
+                </div>
+                <button type="button" class="btn-secondary btn-compact" id="btnSettingTouch" aria-pressed="false">Off</button>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <span class="setting-name">Camera Shake</span>
+                  <span class="setting-help">Impact shake on water entry and monster attacks</span>
+                </div>
+                <button type="button" class="btn-secondary btn-compact" id="btnSettingShake" aria-pressed="true">On</button>
+              </div>
+
+              <div class="setting-row setting-row-danger">
+                <div>
+                  <span class="setting-name">Reset Progress</span>
+                  <span class="setting-help" id="resetHelpText">Clears unlocked levels, coins, best times, and items</span>
+                </div>
+                <button type="button" class="btn-danger-outline btn-compact" id="btnResetSave">Reset</button>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button type="button" class="btn-primary" id="btnSettingsBack">Done</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section class="overlay" id="pauseScreen" role="dialog" aria-labelledby="pauseTitle" hidden>
+          <div class="modal-card modal-card-compact">
+            <h2 class="modal-title" id="pauseTitle">Game Paused</h2>
+            <p class="modal-desc" id="pauseSubtitle">Take a breath on the river. Resume when ready or switch stages.</p>
+            <div class="modal-actions modal-actions-wrap">
+              <button type="button" class="btn-primary" id="btnResume">Resume</button>
+              <button type="button" class="btn-secondary" id="btnPauseRestart">Restart Level</button>
+              <button type="button" class="btn-secondary" id="btnPauseLevels">Level Select</button>
+              <button type="button" class="btn-secondary" id="btnPauseSettings">Settings</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Results Screen -->
+        <section class="overlay" id="levelResultsScreen" role="dialog" aria-labelledby="resultsTitle" hidden>
+          <div class="modal-card modal-card-wide">
+            <p class="modal-kicker" id="resultsKicker">Level 1 Complete</p>
+            <h2 class="modal-title" id="resultsTitle">Safe Dock Reached</h2>
+            <p class="modal-desc" id="resultsDesc">You crossed the river and unlocked the next stage.</p>
+
+            <div class="stats-grid">
+              <div class="stat-cell">
+                <span class="stat-label">Survival Time</span>
+                <span class="stat-val tabular" id="resTime">00:00.0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Best Time</span>
+                <span class="stat-val tabular" id="resBestTime">00:00.0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Coins Earned</span>
+                <span class="stat-val tabular hud-coins" id="resCoinsEarned">+0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Total Coins</span>
+                <span class="stat-val tabular hud-coins" id="resTotalCoins">0</span>
+              </div>
+            </div>
+
+            <div class="modal-actions modal-actions-wrap">
+              <button type="button" class="btn-primary" id="btnNextLevel">Next Level</button>
+              <button type="button" class="btn-secondary" id="btnReplayLevel">Replay Level</button>
+              <button type="button" class="btn-secondary" id="btnResultsLevels">Level Select</button>
+              <button type="button" class="btn-secondary" id="btnResultsShop">Outfits &amp; Effects</button>
+            </div>
+            <p class="modal-hint" id="resultsHint">Press Space or Enter to continue to the next level</p>
+          </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section class="overlay" id="gameOverScreen" role="dialog" aria-labelledby="gameOverTitle" hidden>
+          <div class="modal-card">
+            <p class="modal-kicker modal-kicker-danger" id="gameOverKicker">Caught in the River</p>
+            <h2 class="modal-title" id="gameOverTitle">Game Over</h2>
+            <p class="modal-desc" id="gameOverReason">An underwater predator caught the survivor.</p>
+
+            <div class="stats-grid">
+              <div class="stat-cell">
+                <span class="stat-label">Survival Time</span>
+                <span class="stat-val tabular" id="finalTime">00:00.0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Coins Collected</span>
+                <span class="stat-val tabular hud-coins" id="finalCoins">0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Distance</span>
+                <span class="stat-val tabular" id="finalDistance">0 m</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Level</span>
+                <span class="stat-val tabular" id="finalStage">Level 1</span>
+              </div>
+            </div>
+
+            <div class="modal-actions modal-actions-wrap">
+              <button type="button" class="btn-primary" id="btnRespawnCheckpoint" hidden>Respawn at Checkpoint</button>
+              <button type="button" class="btn-primary" id="btnPlayAgain">Restart Level</button>
+              <button type="button" class="btn-secondary" id="btnGameOverLevels">Level Select</button>
+            </div>
+            <p class="modal-hint" id="gameOverHint">Press Space, Enter, or R to retry</p>
+          </div>
+        </section>
+
+        <!-- Mobile / On-Screen Touch Controls -->
+        <div class="touch-controls" id="touchControls" hidden>
+          <div class="touch-dpad">
+            <button
+              type="button"
+              class="touch-btn touch-btn-dir"
+              id="touchLeft"
+              aria-label="Move Left"
+            >
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="touch-btn touch-btn-dir"
+              id="touchRight"
+              aria-label="Move Right"
+            >
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="touch-btn touch-btn-jump"
+            id="touchJump"
+            aria-label="Jump"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span>Jump</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
